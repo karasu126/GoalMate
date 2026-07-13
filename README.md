@@ -85,6 +85,20 @@ graph TD
 * **Amazon Bedrock**: Serves as the secondary AI coaching engine (invoking `amazon.nova-micro-v1:0` via the Converse API).
 * **Amazon Cognito (Phase 2)**: Manages secure user login registrations and token validations.
 
+## ⚙️ AI Routing Pipeline & AWS Sandbox Quota Design
+
+During development, we encountered AWS account restrictions that led us to design a robust multi-tiered AI routing pipeline:
+
+1. **Why Gemini as Primary (`gemini-3.1-flash-lite`)**:
+   * **AWS Bedrock Quotas**: Sandbox/new AWS accounts default to a service quota limit of **0 tokens per day** for most text generation models. Invoking them immediately returns a `ThrottlingException: Too many tokens per day`.
+   * **AWS Marketplace Restrictions**: Accessing third-party models (like Claude or Llama) requires AWS Marketplace subscriptions, which are blocked on standard developer IAM roles without admin permissions, throwing `AccessDeniedException`.
+   * **The Solution**: We integrated Google Gemini API via lightweight standard library `urllib` calls. It is free, has no marketplace signup requirements, and provides instant, unrestricted text generation.
+2. **Bedrock as Secondary Fallback (`amazon.nova-micro-v1:0`)**:
+   * We upgraded Bedrock integration to the modern **Bedrock Converse API** (`converse`) and configured it to target Amazon's native **Nova Micro** model.
+   * If a developer requests quota increases from AWS, they can simply remove the `GEMINI_API_KEY` environment variable, and the backend automatically routes requests to Amazon Bedrock.
+3. **Template Presets as Final Fallback**:
+   * If both APIs fail (due to API key errors, quota limits, or network timeouts), the Lambda function gracefully falls back to structured mock templates, maintaining high availability for the desktop client.
+
 ---
 
 ## 🧠 What We Learned
