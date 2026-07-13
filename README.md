@@ -24,6 +24,25 @@ Most goal-tracking apps fail because they rely entirely on the user's manual dis
      * 🧘 **Stoic**: Calm, focused on control, logic, and self-discipline.
 5. **Interactive Dashboard**: Track your current streak count, daily checklist status, and view a scrollable 30-day chronological log of your actions and coach messages.
 
+### 📸 Application Interface Gallery
+
+<table border="0">
+  <tr>
+    <td width="33%" align="center">
+      <b>1. Configure Learning Goal</b><br/>
+      <img src="docs/gallery/Screenshot%202026-07-13%20212713.png" width="100%" alt="Setup Dialog" />
+    </td>
+    <td width="33%" align="center">
+      <b>2. Active Pending State</b><br/>
+      <img src="docs/gallery/Screenshot%202026-07-13%20212733.png" width="100%" alt="Pending Dashboard" />
+    </td>
+    <td width="33%" align="center">
+      <b>3. Active Coaching Streak</b><br/>
+      <img src="docs/gallery/Screenshot%202026-07-13%20212830.png" width="100%" alt="Active Dashboard" />
+    </td>
+  </tr>
+</table>
+
 ---
 
 ## 🛠️ How It Was Built (The Development Process)
