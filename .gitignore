@@ -33,3 +33,16 @@ dist/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Terraform files, state files, plans, and variable secrets
+.terraform/
+*.tfstate
+*.tfstate.*
+tfplan
+*.tfvars
+*.tfvars.json
+*.terraform.lock.hcl
+
+# Compiled serverless deploy packages
+lambda.zip
+server/infra/lambda.zip
