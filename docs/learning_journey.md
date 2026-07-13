@@ -58,3 +58,31 @@ Developing PySide6 desktop applications inside **Windows Subsystem for Linux (WS
 To support boot launch cross-platform, GoalMate checks the active operating system:
 * **Windows (Native)**: Accesses the registry editor via python's native `winreg` library, writing to `HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run`.
 * **Linux / WSL**: Generates a standard `.desktop` application launcher file inside the user's home configuration path: `~/.config/autostart/goalmate.desktop`.
+
+---
+
+## ☁️ Cloud & AI Integration Engineering Hurdles
+
+Integrating AI models securely and handling the quirks of public cloud service providers presented several technical hurdles:
+
+### Gotcha 1: AWS Bedrock Model End of Life (EOL)
+* **The Problem**: Public cloud foundation models follow a lifecycle. Our initial model (`amazon.titan-text-express-v1`) was retired by AWS in the target region (`us-east-1`), throwing `ResourceNotFoundException`.
+* **The Solution**:
+  1. We refactored `server/ai_generator.py` to use the **AWS Bedrock Converse API** (`converse`), a unified API that handles message structure for all models natively.
+  2. We switched to the newer Amazon Nova model family (`amazon.nova-micro-v1:0`).
+
+### Gotcha 2: Sandbox AWS Account Token Quotas
+* **The Problem**: New or sandbox AWS accounts default to a daily token limit of **0** for newer foundation models (e.g. Amazon Nova), throwing `ThrottlingException: Too many tokens per day` even on a single-sentence hello prompt.
+* **The Solution**: We built a fallback system that uses the **Google Gemini API** (`gemini-3.1-flash-lite` model) when a `GEMINI_API_KEY` environment variable is defined in the Lambda function.
+
+### Gotcha 3: Google Gemini API Endpoint Deprecation
+* **The Problem**: Legacy and mid-range Gemini endpoints like `gemini-1.5-flash` and `gemini-2.5-flash` returned `404: Not Found` or `No longer available to new users` when invoked using a newly created Google AI Studio API key.
+* **The Solution**: We queried Google's model list programmatically and updated the client to target the active model **`gemini-3.1-flash-lite`** which successfully executes requests without regional throttling.
+
+### Gotcha 4: Terraform State Drift & Secret Environment Variables
+* **The Problem**: Adding `GEMINI_API_KEY` manually via the AWS Lambda Web Console caused state drift. The subsequent `terraform apply` using a cached `tfplan` failed with `Error: Saved plan is stale`.
+* **The Solution**:
+  1. We declared `gemini_api_key` in `server/infra/variables.tf` as a `sensitive` variable.
+  2. We configured a local [terraform.tfvars](file:///home/cheshire/GoalMate/server/infra/terraform.tfvars) file (which is git-ignored) to manage secrets locally.
+  3. We updated `main.tf` to inject the variable directly into the Lambda configuration map, keeping Terraform state synchronized.
+
