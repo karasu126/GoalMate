@@ -8,7 +8,7 @@ class ApiClient:
     All methods perform synchronous HTTP requests, which should be run inside 
     background threads (using ApiWorker) to avoid freezing the PySide6 UI.
     """
-    def __init__(self, base_url: str = "http://127.0.0.1:8000"):
+    def __init__(self, base_url: str = "https://aachtjqcvd.execute-api.us-east-1.amazonaws.com/"):
         self.base_url = base_url.rstrip('/')
 
     def get_goal(self) -> Dict[str, Any]:

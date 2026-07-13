@@ -1,5 +1,5 @@
 from PySide6.QtWidgets import (
-    QDialog, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QMessageBox, QFrame
+    QDialog, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QMessageBox, QFrame, QWidget
 )
 from PySide6.QtCore import Qt
 from api_client import ApiClient, ApiWorker
@@ -74,8 +74,7 @@ class ReminderDialog(QDialog):
         card_layout.addWidget(self.ai_response_label)
         
         # 4. Buttons Row (Start, Break, Skip)
-        self.btn_widget = QFrame(self)
-        self.btn_widget.setStyleSheet("background: transparent; border: none;")
+        self.btn_widget = QWidget(self)
         self.btn_layout = QHBoxLayout(self.btn_widget)
         self.btn_layout.setContentsMargins(0, 0, 0, 0)
         self.btn_layout.setSpacing(12)
