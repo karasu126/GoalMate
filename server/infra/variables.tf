@@ -21,3 +21,10 @@ variable "bedrock_model_id" {
   description = "Bedrock model ID for AI Coaching (Amazon Nova Micro)."
   default     = "amazon.nova-micro-v1:0"
 }
+
+variable "gemini_api_key" {
+  type        = string
+  description = "Google Gemini API key for AI coaching (primary). Set via terraform.tfvars or TF_VAR_gemini_api_key."
+  default     = ""
+  sensitive   = true
+}

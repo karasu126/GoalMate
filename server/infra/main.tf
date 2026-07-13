@@ -126,6 +126,7 @@ resource "aws_lambda_function" "goalmate_api" {
       GOALMATE_MODE       = "AWS"
       DYNAMODB_TABLE_NAME = var.dynamodb_table_name
       BEDROCK_MODEL_ID    = var.bedrock_model_id
+      GEMINI_API_KEY      = var.gemini_api_key
     }
   }
 }
