@@ -53,27 +53,27 @@ GoalMate is designed to transition from a local FastAPI mockup server using SQLi
 
 ```mermaid
 graph TD
-    subgraph Client Space (Windows Desktop)
-        Client[GoalMate PySide6 App]
-        Tray[System Tray Daemon]
+    subgraph client["Client Space (Windows Desktop)"]
+        Client["GoalMate PySide6 App"]
+        Tray["System Tray Daemon"]
     end
 
-    subgraph AWS Serverless Backend
-        Gateway[Amazon API Gateway]
-        Lambda[AWS Lambda Function]
-        DynamoDB[(Amazon DynamoDB Table)]
-        Bedrock[Amazon Bedrock / Nova Micro]
-    end
-    
-    subgraph Google Cloud Space
-        Gemini[Google Gemini API / gemini-3.1-flash-lite]
+    subgraph aws["AWS Serverless Backend"]
+        Gateway["Amazon API Gateway"]
+        Lambda["AWS Lambda Function"]
+        DynamoDB[("Amazon DynamoDB Table")]
+        Bedrock["Amazon Bedrock / Nova Micro"]
     end
 
-    Client -->|1. HTTPS requests| Gateway
-    Gateway -->|2. Route trigger| Lambda
-    Lambda -->|3. Store Config & History| DynamoDB
-    Lambda -->|4a. Generate Coaching (Primary)| Gemini
-    Lambda -->|4b. Generate Coaching (Secondary)| Bedrock
+    subgraph gcp["Google Cloud Space"]
+        Gemini["Google Gemini API / gemini-3.1-flash-lite"]
+    end
+
+    Client -->|"1. HTTPS Requests"| Gateway
+    Gateway -->|"2. Route Trigger"| Lambda
+    Lambda -->|"3. Store Config & History"| DynamoDB
+    Lambda -->|"4a. Generate Coaching (Primary)"| Gemini
+    Lambda -->|"4b. Generate Coaching (Secondary)"| Bedrock
 ```
 
 ### Serverless Services Used:
