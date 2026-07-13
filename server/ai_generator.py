@@ -166,23 +166,39 @@ class BedrockGenerator(AIGeneratorInterface):
 
         user_content = f"Goal: {goal_name}\nDaily Action: {action}\nCoach feedback:"
 
-        # Payload construction for Anthropic Claude 3 Haiku on Bedrock
-        body = json.dumps({
-            "anthropic_version": "bedrock-2023-05-31",
-            "max_tokens": 100,
-            "system": system_prompt,
-            "messages": [
-                {
-                    "role": "user",
-                    "content": [
-                        {
-                            "type": "text",
-                            "text": user_content
-                        }
-                    ]
-                }
-            ]
-        })
+        # Payload construction based on Model Provider (Anthropic vs Meta Llama)
+        if "meta." in self.model_id:
+            # Llama 3 Chat Template formatting
+            formatted_prompt = (
+                f"<|begin_of_text|><|start_header_id|>system<|end_header_id|>\n\n{system_prompt}<|eot_id|>"
+                f"<|start_header_id|>user<|end_header_id|>\n\n{user_content}<|eot_id|>"
+                f"<|start_header_id|>assistant<|end_header_id|>\n\n"
+            )
+            body = json.dumps({
+                "prompt": formatted_prompt,
+                "max_gen_len": 100,
+                "temperature": 0.7,
+                "top_p": 0.9
+            })
+        else:
+            # Default to Anthropic Messages API format
+            body = json.dumps({
+                "anthropic_version": "bedrock-2023-05-31",
+                "max_tokens": 100,
+                "system": system_prompt,
+                "messages": [
+                    {
+                        "role": "user",
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": user_content
+                            }
+                        ]
+                    }
+                ],
+                "temperature": 0.7
+            })
 
         try:
             response = self.bedrock_client.invoke_model(
@@ -192,7 +208,11 @@ class BedrockGenerator(AIGeneratorInterface):
                 contentType="application/json"
             )
             response_body = json.loads(response.get("body").read())
-            ai_text = response_body["content"][0]["text"].strip()
+            
+            if "meta." in self.model_id:
+                ai_text = response_body["generation"].strip()
+            else:
+                ai_text = response_body["content"][0]["text"].strip()
             
             # Remove redundant wrapping quotes if any
             if ai_text.startswith('"') and ai_text.endswith('"'):
@@ -211,7 +231,7 @@ def get_ai_client() -> AIGeneratorInterface:
     """
     Factory method returning the active AI coach client based on configuration mode.
     """
-    if config.GOALMATE_MODE == "AWS":
+    if config.GOALMATE_MODE == "AWS" and config.USE_BEDROCK:
         return BedrockGenerator()
     else:
         return TemplateGenerator()

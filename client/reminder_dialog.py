@@ -21,9 +21,9 @@ class ReminderDialog(QDialog):
         self.setMinimumSize(450, 250)
         self.setStyleSheet(get_stylesheet())
         
-        # Window flags: Stay on top to enforce accountability, but keep standard window frame controls.
+        # Window flags: Frameless and Stays on Top to prevent dragging or skipping.
         self.setWindowFlags(
-            Qt.Window | Qt.CustomizeWindowHint | Qt.WindowTitleHint | Qt.WindowStaysOnTopHint
+            Qt.Window | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
         )
         
         # Prevent clicks on the background app until this dialog is dealt with
@@ -147,6 +147,24 @@ class ReminderDialog(QDialog):
         self.goal_label.setText(self.goal_name)
         
         QMessageBox.critical(self, "Network Failure", f"Failed to log action: {error_msg}")
+
+    def closeEvent(self, event):
+        """
+        Prevents closing the window (Alt+F4/X button) until the user logs an action.
+        """
+        if not hasattr(self, 'dismiss_btn') or not self.dismiss_btn.isVisible():
+            event.ignore()
+        else:
+            event.accept()
+
+    def keyPressEvent(self, event):
+        """
+        Disables the Escape key to enforce accountability checks.
+        """
+        if event.key() == Qt.Key_Escape:
+            event.ignore()
+        else:
+            super().keyPressEvent(event)
 
     def showEvent(self, event):
         """
