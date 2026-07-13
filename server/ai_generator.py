@@ -1,6 +1,7 @@
 import random
 import json
 import boto3
+import urllib.request
 try:
     import config
 except ImportError:
@@ -166,53 +167,41 @@ class BedrockGenerator(AIGeneratorInterface):
 
         user_content = f"Goal: {goal_name}\nDaily Action: {action}\nCoach feedback:"
 
-        # Payload construction based on Model Provider (Anthropic vs Meta Llama)
-        if "meta." in self.model_id:
-            # Llama 3 Chat Template formatting
-            formatted_prompt = (
-                f"<|begin_of_text|><|start_header_id|>system<|end_header_id|>\n\n{system_prompt}<|eot_id|>"
-                f"<|start_header_id|>user<|end_header_id|>\n\n{user_content}<|eot_id|>"
-                f"<|start_header_id|>assistant<|end_header_id|>\n\n"
-            )
-            body = json.dumps({
-                "prompt": formatted_prompt,
-                "max_gen_len": 100,
-                "temperature": 0.7,
-                "top_p": 0.9
-            })
-        else:
-            # Default to Anthropic Messages API format
-            body = json.dumps({
-                "anthropic_version": "bedrock-2023-05-31",
-                "max_tokens": 100,
-                "system": system_prompt,
-                "messages": [
-                    {
-                        "role": "user",
-                        "content": [
-                            {
-                                "type": "text",
-                                "text": user_content
-                            }
-                        ]
-                    }
-                ],
-                "temperature": 0.7
-            })
-
         try:
-            response = self.bedrock_client.invoke_model(
-                body=body,
-                modelId=self.model_id,
-                accept="application/json",
-                contentType="application/json"
-            )
-            response_body = json.loads(response.get("body").read())
+            # Construct messages block for unified Converse API
+            messages = [
+                {
+                    "role": "user",
+                    "content": [
+                        {
+                            "text": user_content
+                        }
+                    ]
+                }
+            ]
             
-            if "meta." in self.model_id:
-                ai_text = response_body["generation"].strip()
-            else:
-                ai_text = response_body["content"][0]["text"].strip()
+            # System prompt configuration
+            system = [
+                {
+                    "text": system_prompt
+                }
+            ]
+            
+            # Inference configurations
+            inference_config = {
+                "maxTokens": 100,
+                "temperature": 0.7
+            }
+            
+            # Invoke the model using the recommended unified Converse API
+            response = self.bedrock_client.converse(
+                modelId=self.model_id,
+                messages=messages,
+                system=system,
+                inferenceConfig=inference_config
+            )
+            
+            ai_text = response['output']['message']['content'][0]['text'].strip()
             
             # Remove redundant wrapping quotes if any
             if ai_text.startswith('"') and ai_text.endswith('"'):
@@ -227,11 +216,85 @@ class BedrockGenerator(AIGeneratorInterface):
             return self.fallback.generate_coaching_message(coaching_style, action, goal_name)
 
 
+class GeminiGenerator(AIGeneratorInterface):
+    """
+    AI Coach client invoking Google Gemini API (free tier) directly.
+    Bypasses AWS Bedrock quotas and Marketplace subscription errors.
+    """
+    def __init__(self, api_key: str):
+        self.api_key = api_key
+        self.fallback = TemplateGenerator()
+
+    def generate_coaching_message(self, coaching_style: str, action: str, goal_name: str) -> str:
+        system_prompts = {
+            "Friendly": (
+                "You are a warm, supportive, and encouraging accountability coach. "
+                "The user is working towards their goal: '{goal}'. Today, they chose to: '{action}'. "
+                "Provide a short, single-sentence response (under 25 words) that is friendly and encouraging."
+            ),
+            "Military": (
+                "You are an intense, highly-disciplined military drill sergeant accountability coach. "
+                "The user is working towards their goal: '{goal}'. Today, they chose to: '{action}'. "
+                "Provide a short, intense, single-sentence military response (under 25 words). Address them as 'soldier' and emphasize absolute execution."
+            ),
+            "Stoic": (
+                "You are a calm, philosophical Stoic accountability coach (inspired by Marcus Aurelius and Seneca). "
+                "The user is working towards their goal: '{goal}'. Today, they chose to: '{action}'. "
+                "Provide a short, single-sentence response (under 25 words) reflecting on self-discipline and moving forward with purpose."
+            )
+        }
+
+        system_prompt = system_prompts.get(coaching_style, system_prompts["Friendly"]).format(
+            goal=goal_name, action=action
+        )
+
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={self.api_key}"
+        headers = {"Content-Type": "application/json"}
+        data = {
+            "contents": [
+                {
+                    "role": "user",
+                    "parts": [
+                        {
+                            "text": f"{system_prompt}\n\nAction taken: {action}\nFeedback:"
+                        }
+                    ]
+                }
+            ],
+            "generationConfig": {
+                "maxOutputTokens": 100,
+                "temperature": 0.7
+            }
+        }
+
+        try:
+            req = urllib.request.Request(
+                url, 
+                data=json.dumps(data).encode("utf-8"), 
+                headers=headers, 
+                method="POST"
+            )
+            with urllib.request.urlopen(req, timeout=10) as response:
+                res_body = json.loads(response.read().decode("utf-8"))
+                ai_text = res_body["candidates"][0]["content"]["parts"][0]["text"].strip()
+                if ai_text.startswith('"') and ai_text.endswith('"'):
+                    ai_text = ai_text[1:-1]
+                return ai_text
+        except Exception as e:
+            print(f"Gemini API invocation failed, falling back. Error: {str(e)}")
+            return self.fallback.generate_coaching_message(coaching_style, action, goal_name)
+
+
 def get_ai_client() -> AIGeneratorInterface:
     """
     Factory method returning the active AI coach client based on configuration mode.
+    Checks for GEMINI_API_KEY environment variable first.
     """
-    if config.GOALMATE_MODE == "AWS" and config.USE_BEDROCK:
+    import os
+    gemini_key = os.environ.get("GEMINI_API_KEY")
+    if gemini_key:
+        return GeminiGenerator(gemini_key)
+    elif config.GOALMATE_MODE == "AWS" and config.USE_BEDROCK:
         return BedrockGenerator()
     else:
         return TemplateGenerator()

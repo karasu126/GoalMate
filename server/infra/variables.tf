@@ -18,6 +18,6 @@ variable "dynamodb_table_name" {
 
 variable "bedrock_model_id" {
   type        = string
-  description = "Bedrock model ID for AI Coaching (Meta Llama 3 8B Instruct)."
-  default     = "meta.llama3-8b-instruct-v1:0"
+  description = "Bedrock model ID for AI Coaching (Amazon Nova Micro)."
+  default     = "amazon.nova-micro-v1:0"
 }
