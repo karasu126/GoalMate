@@ -108,12 +108,12 @@ During development, we encountered AWS account restrictions that led us to desig
 ---
 
 ## 🔗 Repository & Setup
-* **Repository Link**: [GoalMate GitHub Repository](https://github.com/your-username/GoalMate) *(Private, switching to Public)*
+* **Repository Link**: [GoalMate GitHub Repository](https://github.com/karasu126/GoalMate)
 
 ### To run locally (Developer Mode):
 1. **Clone the repository**:
    ```bash
-   git clone https://github.com/your-username/GoalMate.git
+   git clone https://github.com/karasu126/GoalMate.git
    cd GoalMate
    ```
 2. **Setup virtual environment**:
