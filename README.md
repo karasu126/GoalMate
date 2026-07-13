@@ -12,12 +12,16 @@ Most goal-tracking apps fail because they rely entirely on the user's manual dis
 1. **Background Tray Daemon**: GoalMate runs quietly in your desktop's notification system tray.
 2. **Proactive Check-In Popups**: At your scheduled hour, the app intercepts your workspace with a modal, stays-on-top daily check-in screen.
 3. **Daily Action Logs**: Choose between completing your task (*"Start Learning"*), taking a rest day (*"Take a Break"* - streak neutral), or dropping it (*"Skip Today"* - breaks your active streak).
-4. **AI Accountability Coaching**: An LLM (via Amazon Bedrock) analyses your action and responds with personalized coaching feedback based on your configured coaching style:
-   * 🤝 **Friendly**: Supportive, empathetic, and encouraging.
-   * 🎓 **Coach**: Guidance-focused, practical advice, and reflection-inducing.
-   * ⚠️ **Strict**: Firm, direct, and sets high expectations.
-   * 🎖️ **Military**: Direct, intense, disciplinary, and focused on absolute duty.
-   * 🧘 **Stoic**: Calm, focused on control, logic, and self-discipline.
+4. **AI Accountability Coaching**: GoalMate uses a multi-tiered AI generation pipeline to draft personalized accountability feedback based on your configured coaching style:
+   * **Google Gemini (Primary)**: Uses **`gemini-3.1-flash-lite`** when `GEMINI_API_KEY` is configured in the Lambda function. (Bypasses AWS Bedrock Sandbox Service Quotas and Marketplace subscription restrictions).
+   * **AWS Bedrock (Secondary Fallback)**: Uses **`amazon.nova-micro-v1:0`** (Amazon Nova Micro) via the unified Converse API if no Gemini key is provided.
+   * **Template Presets (Final Fallback)**: Standard mock response text templates used locally or if both cloud API calls fail at runtime.
+   * **Coaching Styles**:
+     * 🤝 **Friendly**: Supportive, empathetic, and encouraging.
+     * 🎓 **Coach**: Guidance-focused, practical advice, and reflection-inducing.
+     * ⚠️ **Strict**: Firm, direct, and sets high expectations.
+     * 🎖️ **Military**: Direct, intense, disciplinary, and focused on absolute duty.
+     * 🧘 **Stoic**: Calm, focused on control, logic, and self-discipline.
 5. **Interactive Dashboard**: Track your current streak count, daily checklist status, and view a scrollable 30-day chronological log of your actions and coach messages.
 
 ---
@@ -58,21 +62,27 @@ graph TD
         Gateway[Amazon API Gateway]
         Lambda[AWS Lambda Function]
         DynamoDB[(Amazon DynamoDB Table)]
-        Bedrock[Amazon Bedrock / Claude 3 Haiku]
+        Bedrock[Amazon Bedrock / Nova Micro]
+    end
+    
+    subgraph Google Cloud Space
+        Gemini[Google Gemini API / gemini-3.1-flash-lite]
     end
 
     Client -->|1. JWT Authentication| Cognito[Amazon Cognito User Pool]
     Client -->|2. HTTPS requests| Gateway
     Gateway -->|3. Route trigger| Lambda
     Lambda -->|4. Store Config & History| DynamoDB
-    Lambda -->|5. Generate Coaching| Bedrock
+    Lambda -->|5a. Generate Coaching (Primary)| Gemini
+    Lambda -->|5b. Generate Coaching (Secondary)| Bedrock
 ```
 
-### AWS Services Used:
+### Serverless Services Used:
 * **Amazon API Gateway**: Routes HTTPS client requests to our Lambda function.
 * **AWS Lambda (Python 3.12 + Mangum)**: Runs the unified FastAPI backend code in a serverless environment.
 * **Amazon DynamoDB**: A Single-Table database hosting user metadata, goal configurations, and check-in history.
-* **Amazon Bedrock (Claude 3 Haiku)**: Evaluates user actions and dynamically drafts coaching responses.
+* **Google Gemini API**: Serves as the primary AI engine (targeting the `gemini-3.1-flash-lite` model) to bypass AWS daily token quota limits on sandbox accounts.
+* **Amazon Bedrock**: Serves as the secondary AI coaching engine (invoking `amazon.nova-micro-v1:0` via the Converse API).
 * **Amazon Cognito (Phase 2)**: Manages secure user login registrations and token validations.
 
 ---
