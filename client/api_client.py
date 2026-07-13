@@ -16,7 +16,7 @@ class ApiClient:
         Retrieves the active goal.
         Raises an exception if the goal is not configured (404) or on network failure.
         """
-        response = requests.get(f"{self.base_url}/api/goal", timeout=5)
+        response = requests.get(f"{self.base_url}/api/goal", timeout=15)
         if response.status_code == 404:
             raise ValueError("No active goal set.")
         response.raise_for_status()
@@ -31,7 +31,7 @@ class ApiClient:
             "reminder_time": reminder_time,
             "coaching_style": coaching_style
         }
-        response = requests.post(f"{self.base_url}/api/goal", json=payload, timeout=5)
+        response = requests.post(f"{self.base_url}/api/goal", json=payload, timeout=15)
         response.raise_for_status()
         return response.json()
 
@@ -41,7 +41,7 @@ class ApiClient:
         action: 'Start Learning', 'Take a Break', or 'Skip Today'
         """
         payload = {"action": action}
-        response = requests.post(f"{self.base_url}/api/action", json=payload, timeout=5)
+        response = requests.post(f"{self.base_url}/api/action", json=payload, timeout=15)
         response.raise_for_status()
         return response.json()
 
@@ -49,7 +49,7 @@ class ApiClient:
         """
         Fetches the aggregated dashboard data (goal details, streak, history, and today's status).
         """
-        response = requests.get(f"{self.base_url}/api/dashboard", timeout=5)
+        response = requests.get(f"{self.base_url}/api/dashboard", timeout=15)
         response.raise_for_status()
         return response.json()
 
@@ -57,7 +57,7 @@ class ApiClient:
         """
         Fetches the complete history of user actions.
         """
-        response = requests.get(f"{self.base_url}/api/history", timeout=5)
+        response = requests.get(f"{self.base_url}/api/history", timeout=15)
         response.raise_for_status()
         return response.json()
 
