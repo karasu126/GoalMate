@@ -69,21 +69,19 @@ graph TD
         Gemini[Google Gemini API / gemini-3.1-flash-lite]
     end
 
-    Client -->|1. JWT Authentication| Cognito[Amazon Cognito User Pool]
-    Client -->|2. HTTPS requests| Gateway
-    Gateway -->|3. Route trigger| Lambda
-    Lambda -->|4. Store Config & History| DynamoDB
-    Lambda -->|5a. Generate Coaching (Primary)| Gemini
-    Lambda -->|5b. Generate Coaching (Secondary)| Bedrock
+    Client -->|1. HTTPS requests| Gateway
+    Gateway -->|2. Route trigger| Lambda
+    Lambda -->|3. Store Config & History| DynamoDB
+    Lambda -->|4a. Generate Coaching (Primary)| Gemini
+    Lambda -->|4b. Generate Coaching (Secondary)| Bedrock
 ```
 
 ### Serverless Services Used:
 * **Amazon API Gateway**: Routes HTTPS client requests to our Lambda function.
 * **AWS Lambda (Python 3.12 + Mangum)**: Runs the unified FastAPI backend code in a serverless environment.
-* **Amazon DynamoDB**: A Single-Table database hosting user metadata, goal configurations, and check-in history.
+* **Amazon DynamoDB**: A Single-Table database hosting goal configurations and check-in history.
 * **Google Gemini API**: Serves as the primary AI engine (targeting the `gemini-3.1-flash-lite` model) to bypass AWS daily token quota limits on sandbox accounts.
 * **Amazon Bedrock**: Serves as the secondary AI coaching engine (invoking `amazon.nova-micro-v1:0` via the Converse API).
-* **Amazon Cognito (Phase 2)**: Manages secure user login registrations and token validations.
 
 ## ⚙️ AI Routing Pipeline & AWS Sandbox Quota Design
 
